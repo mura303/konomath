@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あみだくじプログラミング工房</title>
+<style>
+/* VOICE: 方眼ノートで遊ぶ、やさしく手を動かす教材。
+   IDEA: 図1の点線マス（1文字=1マス）で描かれたあみだくじそのもの。
+   PICTURE: 触って横線を置き、玉が転がる大きなあみだくじ。
+   COLOUR/TYPE: 白い方眼紙・黒インク・赤ペン（くじの道すじ）・青ペン（変数）。Zen Maru Gothic と BIZ UDゴシック。
+   LAYOUT: 4つの作業台を上から順に。左に図、右に操作。600px 以下は縦積み。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--ink:light-dark(#17191c,#e9ecef);--grid:light-dark(#e6eef7,#1c242d);--mut:light-dark(#5b6570,#9ba6b2);--red:light-dark(#d8322a,#ff6e61);--blue:light-dark(#1d58b5,#7eabff);--hl:light-dark(#fff0a0,#4b4220);--card:light-dark(#f3f7fc,#19202a);--line:light-dark(#c8d3df,#313d4a);--ok:light-dark(#137a3e,#5fd68f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.65 "Hiragino Maru Gothic ProN","Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(24px,3vw,32px);font-weight:900}h3{font-size:18px}
+code,.mono,textarea,select{font-family:"BIZ UDGothic",ui-monospace,monospace}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:700}
+button:hover{background:var(--card)}button.pri{background:var(--ink);color:var(--bg)}button.pri:hover{opacity:.88}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cf{fill:none;stroke:var(--mut);stroke-width:1;stroke-dasharray:2 3;opacity:.45}
+.stk{fill:none;stroke:var(--ink);stroke-linecap:square}
+.msg{border-radius:12px;padding:12px 14px;font-weight:700;margin-top:12px}.msg:empty{display:none}
+.msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.msg.ng{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}.msg.info{background:var(--hl)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:8px}.top p{margin:0;color:var(--mut);max-width:70ch}
+.top h1{font-size:clamp(28px,4.2vw,46px);font-weight:900}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 0}.nav a{flex:none;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px}
+.nav a b{color:var(--red);margin-right:4px}
+</style>
+<header class="band top">
+  <h1>あみだくじプログラミング工房</h1>
+  <p>2022 共通テスト「情報関係基礎」の問題を、さわって・解いて・自分で書いて理解しよう。┃・┣・┫ の3つの文字と改行だけで、あみだくじが描けます。</p>
+  <nav class="nav" aria-label="セクション">
+    <a href="#make"><b>1</b>つくって引く</a><a href="#data"><b>2</b>データにする（ア〜ウ）</a><a href="#proc"><b>3</b>手続きを完成（エ・オ）</a><a href="#free"><b>4</b>自由にプログラミング</a>
+  </nav>
+</header>
+
+<style>
+.mk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.stage{background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#bsvg{width:100%;max-width:520px;height:auto;touch-action:manipulation;user-select:none}
+#bsvg .st{cursor:pointer}#bsvg .st circle{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}#bsvg .st:hover circle{fill:var(--hl)}
+#bsvg .st text,#bsvg .lb{font:700 17px "Hiragino Maru Gothic ProN","Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#bsvg .yl{font:700 12px "BIZ UDGothic",ui-monospace,monospace;fill:var(--blue);text-anchor:end;dominant-baseline:central}
+#bsvg .prize{font:900 12px "Hiragino Maru Gothic ProN","Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;fill:var(--red);text-anchor:middle}
+#bsvg .rowhl{fill:var(--hl);opacity:.8}
+.status{min-height:28px;font-weight:700;text-align:center}
+.ctl{display:grid;gap:14px}
+.stepper{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.stepper span{font-weight:700}.stepper .n{font:700 22px "BIZ UDGothic",ui-monospace,monospace;width:2.2em;text-align:center}
+.stepper button{width:44px;padding:0;font-size:20px}
+.code{font:15px/1.7 "BIZ UDGothic",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;overflow-x:auto;white-space:pre}
+.code .v{color:var(--blue);font-weight:700}
+table.yt{border-collapse:collapse;width:100%;font-size:15px}
+.yt th,.yt td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:center}
+.yt td.ch{font-family:"BIZ UDGothic",monospace;letter-spacing:0;font-size:18px}
+.yt tr.on td{background:var(--hl)}
+@media(max-width:760px){.mk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="make">
+  <h2>1 あみだくじをつくって、引いてみよう</h2>
+  <div class="mk">
+    <div class="stage">
+      <svg id="bsvg" aria-label="あみだくじ。マスをクリックすると横線が移動します"></svg>
+      <div class="status" id="bstatus">上の番号を押すとくじを引けます。マスを押すとその行の横線が動きます。</div>
+    </div>
+    <div class="ctl">
+      <div class="card">
+        <div class="stepper"><span>縦線の本数 <code class="v">tate</code></span><div class="row"><button id="tm" aria-label="縦線を減らす">−</button><span class="n" id="tn">3</span><button id="tp" aria-label="縦線を増やす">＋</button></div></div>
+        <div class="stepper" style="margin-top:8px"><span>横線の本数 <code class="v">yoko</code></span><div class="row"><button id="ym" aria-label="横線を減らす">−</button><span class="n" id="yn">4</span><button id="yp" aria-label="横線を増やす">＋</button></div></div>
+        <div class="row" style="margin-top:12px"><button id="brand">ランダム</button><button id="bfig">図1にもどす</button><button id="bprize">当たりを動かす</button></div>
+      </div>
+      <div class="card">
+        <h3>このあみだくじを表すデータ</h3>
+        <div class="code" id="bcode"></div>
+        <table class="yt" style="margin-top:10px"><thead><tr><th>y（上から）</th><th>Yokosen[y]</th><th>表示する文字</th></tr></thead><tbody id="btab"></tbody></table>
+        <p style="margin:.6em 0 0;font-size:14px;color:var(--mut)">Yokosen[y] が x なら「上から y 番目の横線が x 本目と x+1 本目の縦線を結ぶ」。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.qz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+.qz svg{width:180px;height:auto}
+.blank{display:inline-flex;align-items:center;gap:8px;margin:6px 0;font:17px "BIZ UDGothic",monospace}
+.blank select{font-size:17px;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:0 8px;background:var(--bg)}
+.box{display:inline-block;border:2px solid var(--ink);padding:0 8px;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;font-weight:700}
+.mark{font-weight:900;margin-left:6px}
+@media(max-width:600px){.qz{grid-template-columns:minmax(0,1fr)}.qz svg{margin:auto;display:block}}
+</style>
+<section class="band" id="data">
+  <h2>2 あみだくじをデータにする（ア〜ウ）</h2>
+  <div class="qz">
+    <figure style="margin:0;text-align:center"><svg id="qsvg" aria-label="図1 のあみだくじ"></svg><figcaption style="font-size:14px;color:var(--mut)">図1 表示されるあみだくじの例</figcaption></figure>
+    <div>
+      <p style="margin-top:0">図1 のあみだくじを表示するには、次のように設定します。<span class="box">ア</span>〜<span class="box">ウ</span> に入る数字は？</p>
+      <div class="card">
+        <div class="blank">tate = <select id="qa" aria-label="ア"></select><span class="mark" id="ma"></span></div><br>
+        <div class="blank">yoko = 4</div><br>
+        <div class="blank">Yokosen[1] = 2、Yokosen[2] = 1</div><br>
+        <div class="blank">Yokosen[3] = <select id="qi" aria-label="イ"></select><span class="mark" id="mi"></span></div><br>
+        <div class="blank">Yokosen[4] = <select id="qu" aria-label="ウ"></select><span class="mark" id="mu"></span></div>
+        <div class="row" style="margin-top:10px"><button class="pri" id="qcheck">答え合わせ</button><button id="qhint">ヒント</button></div>
+        <div class="msg" id="qmsg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.pcode{font:15px/1.5 "BIZ UDGothic",monospace;background:var(--bg);border:2px solid var(--ink);border-radius:16px;padding:10px 0;overflow-x:auto}
+.pcode .ln{display:flex;align-items:center;gap:10px;padding:3px 14px;min-height:34px;white-space:pre}
+.pcode .ln i{font-style:normal;color:var(--mut);width:2.6em;flex:none}
+.pcode .ln.cur{background:var(--hl);box-shadow:inset 4px 0 var(--red)}
+.pcode select{font:15px "BIZ UDGothic",monospace;min-height:36px;border:2px solid var(--red);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 4px;max-width:100%}
+.runbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.runbar label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.runbar input[type=range]{width:110px;accent-color:var(--red)}
+.vars{display:flex;flex-wrap:wrap;gap:8px}
+.var{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 10px;font:14px "BIZ UDGothic",monospace;transition:background .3s}
+.var b{color:var(--blue);margin-right:6px}.var.chg{background:var(--hl)}
+.var .ai{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}.var .ai span{border:1px solid var(--line);border-radius:4px;padding:0 4px}.var .ai sub{color:var(--mut);font-size:10px}
+.outs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.outbox{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:8px;min-height:120px;overflow:auto;max-height:420px}
+.outbox svg{display:block;max-width:100%;height:auto}
+.outbox .cap{font-size:13px;color:var(--mut);font-weight:700;margin-bottom:4px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:860px){.pc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="proc">
+  <h2>3 表示する手続きを完成させよう（エ・オ）</h2>
+  <p style="max-width:70ch;margin-top:0">図2 の <span class="box">エ</span> と <span class="box">オ</span> を選んで実行。どの行を実行中か、変数がどう変わるか、1文字ずつ表示されていく様子を見られます。まちがった選択肢も試してみよう。</p>
+  <div class="pc">
+    <div>
+      <div class="pcode" id="pcode"></div>
+      <p style="font-size:14px;color:var(--mut)">図2 あみだくじを表示する手続き（黄色の行 = 次に実行する行）</p>
+    </div>
+    <div style="display:grid;gap:14px">
+      <div class="card" style="display:grid;gap:10px">
+        <div class="row"><span style="font-weight:700">使うあみだ：</span><div class="seg" role="group"><button id="pt1" aria-pressed="true">図1</button><button id="pt2" aria-pressed="false">1でつくったもの</button></div></div>
+        <div class="runbar"><button class="pri" id="prun">▶ 実行</button><button id="pstep">1行すすめる</button><button id="preset">リセット</button><label>速さ<input type="range" id="pspeed" min="0" max="4" value="2"></label></div>
+      </div>
+      <div class="card"><h3>変数</h3><div class="vars" id="pvars"></div></div>
+      <div class="outs">
+        <div class="outbox"><div class="cap">表示されたもの</div><svg id="pout"></svg></div>
+        <div class="outbox"><div class="cap">表示したいもの</div><svg id="ptarget"></svg></div>
+      </div>
+      <div class="msg" id="pmsg"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.fr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.ed{position:relative;display:flex;border:2px solid var(--ink);border-radius:16px;background:var(--bg);overflow:hidden;height:460px}
+.gut{flex:none;width:3.2em;padding:12px 6px 12px 0;text-align:right;color:var(--mut);font:15px/24px "BIZ UDGothic",monospace;overflow:hidden;background:var(--card);border-right:1px solid var(--line);white-space:pre;user-select:none}
+.ta{position:relative;flex:1;min-width:0}
+.ta textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;padding:12px;font:15px/24px "BIZ UDGothic",monospace;background:transparent;color:var(--ink);tab-size:2;outline-offset:-3px;z-index:1}
+.hlb{position:absolute;left:0;right:0;height:24px;background:var(--hl);box-shadow:inset 4px 0 var(--red);display:none;pointer-events:none}
+.hlb.err{background:color-mix(in srgb,var(--red) 18%,transparent)}
+.chs{display:grid;gap:10px;margin-top:16px}
+.ch{display:flex;gap:12px;align-items:flex-start}.ch b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:15px}
+.ch p{margin:0}
+details{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+table.ref{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+.ref td{border-top:1px solid var(--line);padding:6px;vertical-align:top}.ref td:first-child{font-family:"BIZ UDGothic",monospace;white-space:pre-wrap;width:55%}
+@media(max-width:860px){.fr{grid-template-columns:minmax(0,1fr)}.ed{height:380px}}
+@media(max-width:600px){.ref td:first-child{width:auto}}
+</style>
+<section class="band" id="free">
+  <h2>4 自由にプログラミングしよう</h2>
+  <p style="max-width:70ch;margin-top:0">共通テストと同じ日本語の書き方で、自分でプログラムを書いて動かせます。┃┣┫ 以外の文字や数字も表示できます。書いたプログラムはこのブラウザに自動で保存されます。</p>
+  <div class="fr">
+    <div>
+      <div class="runbar" style="margin-bottom:10px">
+        <button class="pri" id="frun">▶ 実行</button><button id="fstep">1行すすめる</button><button id="freset">リセット</button>
+        <label>速さ<input type="range" id="fspeed" min="0" max="4" value="3"></label>
+      </div>
+      <div class="ed"><div class="gut" id="gut">1</div><div class="ta"><div class="hlb" id="hlb"></div><textarea id="src" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="プログラム"></textarea></div></div>
+      <div class="row" style="margin-top:10px">
+        <label for="samp" style="font-weight:700">お手本を読み込む</label>
+        <select id="samp" style="min-height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 8px;font-size:15px"></select>
+        <button id="fload">読み込む</button><button id="fimport">1のあみだを入れる</button>
+      </div>
+    </div>
+    <div style="display:grid;gap:14px">
+      <div class="msg" id="fmsg" style="margin:0"></div>
+      <div class="card"><h3>変数</h3><div class="vars" id="fvars"><span style="color:var(--mut);font-size:14px">実行すると、ここに変数が出ます</span></div></div>
+      <div class="outbox" style="max-height:360px"><div class="cap">表示されたもの</div><svg id="fout"></svg></div>
+      <div class="card">
+        <h3>チャレンジ</h3>
+        <div class="chs">
+          <div class="ch"><b>1</b><p>「からっぽ」を読み込んで、図2の手続きを<strong>見ないで</strong>書き、図1を表示しよう。</p></div>
+          <div class="ch"><b>2</b><p>スタート s から線をたどり、何番に着くかを表示しよう。（ヒント：Yokosen[y] が x なら右へ、x − 1 なら左へ）</p></div>
+          <div class="ch"><b>3</b><p>Yokosen[y] = 乱数(1, tate − 1) で、毎回ちがうあみだくじを表示しよう。</p></div>
+          <div class="ch"><b>4</b><p>1つの行に横線を2本置けるように改造しよう。（例：┣┫┣┫）</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <details>
+    <summary>書き方の一覧（共通テストの表記と同じ）</summary>
+    <table class="ref"><tbody>
+      <tr><td>x = 1　　　x ← 1</td><td>代入。「、」で区切ると1行に複数書ける</td></tr>
+      <tr><td>Yokosen = [2, 1, 2, 1]</td><td>配列。番号は 1 から始まる（Yokosen[1] が 2）</td></tr>
+      <tr><td>Yokosen[3] = 2</td><td>配列の1つの要素に代入</td></tr>
+      <tr><td>「┣」を改行なしで表示する</td><td>改行しないで表示。「と」でつなげる：「┣」と「┫」を改行なしで表示する</td></tr>
+      <tr><td>x を表示する
+改行を表示する</td><td>表示して改行／改行だけする</td></tr>
+      <tr><td>もし 条件 ならば
+  …
+を実行し、そうでなくもし 条件 ならば
+  …
+を実行し、そうでなければ
+  …
+を実行する</td><td>条件分岐（そうでなくもし／そうでなければ は省略可）</td></tr>
+      <tr><td>条件 の間、
+  …
+を繰り返す</td><td>条件が成り立つ間くり返す</td></tr>
+      <tr><td>y を 1 から yoko まで 1 ずつ増やしながら、
+  …
+を繰り返す</td><td>回数のくり返し（減らしながら も使える）</td></tr>
+      <tr><td>==  !=  ≠  &lt;  &lt;=  ≦  &gt;  ≧
+かつ　または　でない</td><td>比べる・組み合わせる</td></tr>
+      <tr><td>+  −  *  /  ÷  %</td><td>÷ は商の整数部分、% は余り</td></tr>
+      <tr><td>乱数(1, 6)　要素数(配列)　切り捨て(x)</td><td>関数</td></tr>
+      <tr><td># ここはコメント</td><td>行の先頭の空白や | は字下げとして無視される</td></tr>
+      <tr><td>┃ ┣ ┫ ━ ╋ ┳ ┻ ┏ ┓ ┗ ┛</td><td>線として描かれる文字。ほかの文字はそのまま表示</td></tr>
+    </tbody></table>
+  </details>
+</section>
+
+<footer class="band" style="padding-top:0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:700">← 教材の一覧へ</a></footer>
+
+<script>
+{
+/* ======== 共通：文字マスの描画 ======== */
+const SEG={'┃':'ud','│':'ud','┣':'udr','├':'udr','┫':'udl','┤':'udl','━':'lr','─':'lr','╋':'udlr','┼':'udlr','┳':'lrd','┬':'lrd','┻':'lru','┴':'lru','┏':'rd','┌':'rd','┓':'ld','┐':'ld','┗':'ur','└':'ur','┛':'ul','┘':'ul'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cellsSVG(lines,W,H,ox,oy,sw,opt={}){
+  let g='',p='';
+  const cols=Math.max(opt.minCols||1,...lines.map(l=>Array.from(l).length));
+  lines.forEach((l,r)=>{
+    if(opt.bad&&opt.bad.has(r)) g+=`<rect x="${ox}" y="${oy+r*H}" width="${cols*W}" height="${H}" fill="var(--red)" opacity=".14"/>`;
+    for(let c=0;c<cols;c++) g+=`<rect class="cf" x="${ox+c*W}" y="${oy+r*H}" width="${W}" height="${H}"/>`;
+    Array.from(l).forEach((ch,c)=>{
+      const x0=ox+c*W,y0=oy+r*H,cx=x0+W/2,cy=y0+H/2,s=SEG[ch];
+      if(s){if(s.includes('u'))p+=`M${cx} ${y0}V${cy}`;if(s.includes('d'))p+=`M${cx} ${cy}V${y0+H}`;if(s.includes('l'))p+=`M${x0} ${cy}H${cx}`;if(s.includes('r'))p+=`M${cx} ${cy}H${x0+W}`;}
+      else if(ch!==' '&&ch!=='　') g+=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDGothic,monospace" font-size="${W*.62}" fill="var(--ink)">${esc(ch)}</text>`;
+    });
+  });
+  if(opt.cursor){const[r,c]=opt.cursor;g+=`<rect x="${ox+c*W+2}" y="${oy+r*H+2}" width="${W-4}" height="${H-4}" rx="4" fill="var(--hl)" stroke="var(--red)" stroke-width="1.5"/>`;}
+  return {svg:g+`<path class="stk" stroke-width="${sw}" d="${p}"/>`,cols};
+}
+function drawOut(svg,lines,cursor,opt={}){
+  const MAXR=40,MAXC=48,W=30;
+  let cut=false;
+  let L=lines.slice(0,MAXR).map(l=>{const a=Array.from(l);if(a.length>MAXC){cut=true;return a.slice(0,MAXC).join('')+'…'}return l});
+  if(lines.length>MAXR)cut=true;
+  if(cursor&&(cursor[0]>=MAXR||cursor[1]>=MAXC))cursor=null;
+  if(cursor&&!L[cursor[0]])L[cursor[0]]='';
+  const res=cellsSVG(L.length?L:[''],W,W,0,0,4,{cursor,bad:opt.bad,minCols:cursor?cursor[1]+1:1});
+  const w=res.cols*W,h=Math.max(1,L.length)*W+(cut?22:0);
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
+  svg.innerHTML=res.svg+(cut?`<text x="2" y="${h-6}" font-size="13" fill="var(--mut)">（長すぎるので一部だけ表示）</text>`:'');
+}
+const amidaLines=(tate,rows)=>rows.map(k=>{let s='';for(let c=1;c<=tate;c++)s+=c===k?'┣':c===k+1?'┫':'┃';return s});
+
+/* ======== 共通：日本語プログラムの解釈器 ======== */
+class Arr{constructor(){this.d=new Map()}}
+class PErr extends Error{constructor(ln,m){super(m);this.ln=ln}}
+const err=(ln,m)=>{throw new PErr(ln,m)};
+const norm=s=>s.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ').replace(/[−ー](?=\s*\d)/g,m=>m==='−'?'-':m);
+function stripComment(s){let q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c===q)q=null;continue}if(c==='「')q='」';else if(c==='"')q='"';else if(c==='#'||(c==='/'&&s[i+1]==='/'))return s.slice(0,i)}return s}
+function splitTop(s,sep){const out=[];let q=null,d=0,cur='';for(const c of s){if(q){cur+=c;if(c===q)q=null;continue}if(c==='「'){q='」'}else if(c==='"'){q='"'}else if(c==='('||c==='[')d++;else if(c===')'||c===']')d--;if(c===sep&&d===0&&!q){out.push(cur);cur='';continue}cur+=c}out.push(cur);return out.map(x=>x.trim())}
+const ID='[A-Za-z_\\u4E00-\\u9FFF\\u30A0-\\u30FF][A-Za-z_0-9\\u4E00-\\u9FFF\\u30A0-\\u30FF]*';
+function lex(src,ln){
+  const t=[];let i=0;
+  while(i<src.length){
+    const c=src[i],rest=src.slice(i);
+    if(/\s/.test(c)){i++;continue}
+    if(c==='「'||c==='"'){const cl=c==='「'?'」':'"';const j=src.indexOf(cl,i+1);if(j<0)err(ln,`文字列を閉じる ${cl} がありません`);t.push({k:'str',v:src.slice(i+1,j)});i=j+1;continue}
+    let m=/^\d+(\.\d+)?/.exec(rest);if(m){t.push({k:'num',v:parseFloat(m[0])});i+=m[0].length;continue}
+    m=/^(==|!=|<=|>=|<>|≦|≧|≠|←|[-+*\/÷×%<>=()\[\],{}、])/.exec(rest);
+    if(m){const v={'≦':'<=','≧':'>=','≠':'!=','<>':'!=','×':'*','=':'==','{':'[','}':']','、':','}[m[0]]||m[0];if(v==='←')err(ln,'式の中に ← は使えません');t.push({k:'op',v});i+=m[0].length;continue}
+    const kw=['かつ','または','でない'].find(k=>src.startsWith(k,i));
+    if(kw){t.push({k:'op',v:{'かつ':'and','または':'or','でない':'not'}[kw]});i+=kw.length;continue}
+    m=new RegExp('^'+ID).exec(rest);
+    if(m){const w=m[0];t.push(['and','or','not'].includes(w)?{k:'op',v:w}:{k:'id',v:w});i+=w.length;continue}
+    err(ln,`「${c}」はここでは使えない文字です`);
+  }
+  return t;
+}
+function parseExpr(src,ln){
+  const T=lex(src,ln);let p=0;
+  if(!T.length)err(ln,'式がありません');
+  const is=v=>T[p]&&T[p].k==='op'&&T[p].v===v,eat=v=>is(v)?(p++,true):false,need=v=>{if(!eat(v))err(ln,`「${v}」が足りません`)};
+  const or=()=>{let a=and();while(eat('or'))a={t:'bin',o:'or',a,b:and()};return a};
+  const and=()=>{let a=not();while(eat('and'))a={t:'bin',o:'and',a,b:not()};return a};
+  const not=()=>{if(eat('not'))return{t:'un',o:'not',a:not()};let a=cmp();while(eat('not'))a={t:'un',o:'not',a};return a};
+  const cmp=()=>{let a=add();while(T[p]&&T[p].k==='op'&&['==','!=','<','>','<=','>='].includes(T[p].v)){const o=T[p++].v;a={t:'bin',o,a,b:add()}}return a};
+  const add=()=>{let a=mul();while(is('+')||is('-')){const o=T[p++].v;a={t:'bin',o,a,b:mul()}}return a};
+  const mul=()=>{let a=un();while(['*','/','÷','%'].some(is)){const o=T[p++].v;a={t:'bin',o,a,b:un()}}return a};
+  const un=()=>eat('-')?{t:'un',o:'-',a:un()}:eat('+')?un():post();
+  const post=()=>{let a=prim();while(eat('[')){const i=or();need(']');a={t:'idx',a,i}}return a};
+  const prim=()=>{
+    const k=T[p];if(!k)err(ln,'式が途中で終わっています');
+    if(k.k==='num'||k.k==='str'){p++;return{t:'lit',v:k.v}}
+    if(k.k==='id'){p++;if(eat('(')){const args=[];if(!is(')'))do args.push(or());while(eat(','));need(')');return{t:'call',n:k.v,args}}return{t:'var',n:k.v}}
+    if(eat('(')){const e=or();need(')');return e}
+    if(eat('[')){const items=[];if(!is(']'))do items.push(or());while(eat(','));need(']');return{t:'arr',items}}
+    err(ln,`「${k.v}」の使い方がおかしいです`);
+  };
+  const e=or();if(p<T.length)err(ln,`「${T[p].v}」の手前で式が終わるはずです`);return e;
+}
+function parseTarget(s,ln){
+  const m=new RegExp('^('+ID+')\\s*(?:\\[(.+)\\])?$').exec(s.trim());
+  if(!m)return null;return{n:m[1],i:m[2]!==undefined?parseExpr(m[2],ln):null};
+}
+function parseAssign(s,ln){
+  const m=/^(.+?)\s*(←|=(?!=))\s*(.+)$/.exec(s);if(!m||/[<>!]$/.test(m[1]))return null;
+  const tg=parseTarget(m[1],ln);if(!tg)return null;
+  return{t:'set',ln,tg,e:parseExpr(m[3],ln)};
+}
+function parseProgram(text){
+  const body=[],stack=[{kind:'root',body}],top=()=>stack[stack.length-1];
+  text.split('\n').forEach((raw,i)=>{
+    const ln=i+1;let s=stripComment(norm(raw)).replace(/^[\s|｜⎿└│:]+/,'').trim().replace(/[、,:：]+$/,'').trim();
+    if(!s)return;
+    let m;const add=n=>top().body.push(n);
+    if(/^(を)?繰り返す$/.test(s)){const f=stack.pop();if(!f||(f.kind!=='loop'))err(ln,'「を繰り返す」に対応する、くり返しの始まりがありません');return}
+    if(s==='を実行する'){const f=stack.pop();if(!f||f.kind!=='if')err(ln,'「を実行する」に対応する「もし」がありません');return}
+    if(/^(を実行し、?)?そうでなければ$/.test(s)){const f=top();if(f.kind!=='if'||f.els)err(ln,'「そうでなければ」の位置がおかしいです');f.node.els=[];f.body=f.node.els;f.els=true;return}
+    if(m=/^(?:を実行し、?)?そうでなくもし\s*(.+?)\s*ならば$/.exec(s)){const f=top();if(f.kind!=='if'||f.els)err(ln,'「そうでなくもし」の位置がおかしいです');const n={t:'if',ln,c:parseExpr(m[1],ln),then:[],els:null};f.node.els=[n];f.node=n;f.body=n.then;return}
+    if(m=/^もし\s*(.+?)\s*ならば$/.exec(s)){const n={t:'if',ln,c:parseExpr(m[1],ln),then:[],els:null};add(n);stack.push({kind:'if',node:n,body:n.then});return}
+    if(m=/^(.+?)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ\s*(増やし|減らし)ながら(?:、?\s*繰り返す)?$/.exec(s)){
+      if(!new RegExp('^'+ID+'$').test(m[1]))err(ln,`「${m[1]}」は変数の名前にできません`);
+      const n={t:'for',ln,v:m[1],a:parseExpr(m[2],ln),b:parseExpr(m[3],ln),st:parseExpr(m[4],ln),dec:m[5]==='減らし',body:[]};add(n);stack.push({kind:'loop',body:n.body});return}
+    if(m=/^(.+?)\s*の間(?:、?\s*繰り返す)?$/.exec(s)){const n={t:'while',ln,c:parseExpr(m[1],ln),body:[]};add(n);stack.push({kind:'loop',body:n.body});return}
+    if(s==='改行を表示する'){add({t:'nl',ln});return}
+    if(m=/^(.+?)\s*を改行なしで表示する$/.exec(s)){add({t:'print',ln,nl:false,items:splitTop(m[1],'と').map(x=>parseExpr(x,ln))});return}
+    if(m=/^(.+?)\s*を表示する$/.exec(s)){add({t:'print',ln,nl:true,items:splitTop(m[1],'と').map(x=>parseExpr(x,ln))});return}
+    if(m=/^(改行なしで)?表示する\s*\((.*)\)$/.exec(s)){add({t:'print',ln,nl:!m[1],items:splitTop(m[2],',').filter(Boolean).map(x=>parseExpr(x,ln))});return}
+    const parts=splitTop(s,'、');const sets=parts.map(x=>parseAssign(x,ln));
+    if(sets.every(Boolean)){sets.forEach(add);return}
+    err(ln,'この行の意味がわかりません');
+  });
+  if(stack.length>1){const f=stack[stack.length-1];const n=f.kind==='if'?f.node:null;err(null,f.kind==='if'?'「もし」を閉じる「を実行する」が足りません':'くり返しを閉じる「を繰り返す」が足りません')}
+  return body;
+}
+const fmt=v=>v instanceof Arr?'['+[...v.d.entries()].sort((a,b)=>a[0]-b[0]).map(e=>fmt(e[1])).join(', ')+']':typeof v==='boolean'?(v?'真':'偽'):typeof v==='number'&&!Number.isInteger(v)?String(+v.toFixed(6)):String(v);
+const nameOf=e=>e.t==='var'?e.n:'配列';
+function ev(e,env,ln){
+  switch(e.t){
+    case 'lit':return e.v;
+    case 'var':if(!(e.n in env))err(ln,`変数 ${e.n} にはまだ値が入っていません`);return env[e.n];
+    case 'arr':{const a=new Arr();e.items.forEach((it,i)=>a.d.set(i+1,ev(it,env,ln)));return a}
+    case 'idx':{const a=ev(e.a,env,ln),i=ev(e.i,env,ln);if(!(a instanceof Arr))err(ln,`${nameOf(e.a)} は配列ではありません`);if(!a.d.has(i))err(ln,`${nameOf(e.a)}[${fmt(i)}] にはまだ値が入っていません`);return a.d.get(i)}
+    case 'un':{const a=ev(e.a,env,ln);return e.o==='not'?!a:-a}
+    case 'call':{const A=e.args.map(x=>ev(x,env,ln));
+      if(e.n==='乱数'){if(A.length!==2)err(ln,'乱数(最小, 最大) のように2つ書きます');return A[0]+Math.floor(Math.random()*(A[1]-A[0]+1))}
+      if(e.n==='要素数'){if(!(A[0] instanceof Arr))err(ln,'要素数( ) には配列を入れます');return A[0].d.size}
+      if(e.n==='切り捨て')return Math.floor(A[0]);if(e.n==='絶対値')return Math.abs(A[0]);
+      if(e.n==='最大')return Math.max(...A);if(e.n==='最小')return Math.min(...A);
+      err(ln,`関数 ${e.n} はありません`)}
+    case 'bin':{
+      if(e.o==='and')return !!ev(e.a,env,ln)&&!!ev(e.b,env,ln);
+      if(e.o==='or')return !!ev(e.a,env,ln)||!!ev(e.b,env,ln);
+      const a=ev(e.a,env,ln),b=ev(e.b,env,ln);
+      if(a instanceof Arr||b instanceof Arr)err(ln,'配列どうしの計算や比較はできません');
+      switch(e.o){
+        case '+':return typeof a==='string'||typeof b==='string'?fmt(a)+fmt(b):a+b;
+        case '-':return a-b;case '*':return a*b;
+        case '/':if(b===0)err(ln,'0 で割ることはできません');return a/b;
+        case '÷':if(b===0)err(ln,'0 で割ることはできません');return Math.trunc(a/b);
+        case '%':if(b===0)err(ln,'0 で割ることはできません');return a-b*Math.floor(a/b);
+        case '==':return a===b;case '!=':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b;
+      }}
+  }
+}
+function* exec(body,env,ctx){
+  for(const n of body){
+    yield n.ln;
+    switch(n.t){
+      case 'set':{const v=ev(n.e,env,n.ln);
+        if(n.tg.i){const i=ev(n.tg.i,env,n.ln);if(!(n.tg.n in env)||!(env[n.tg.n] instanceof Arr))env[n.tg.n]=new Arr();env[n.tg.n].d.set(i,v)}
+        else env[n.tg.n]=v instanceof Arr?(()=>{const c=new Arr();v.d.forEach((x,k)=>c.d.set(k,x));return c})():v;
+        ctx.changed=n.tg.n;break}
+      case 'print':ctx.out(n.items.map(e=>fmt(ev(e,env,n.ln))).join(''),n.nl);break;
+      case 'nl':ctx.out('',true);break;
+      case 'if':if(ev(n.c,env,n.ln))yield* exec(n.then,env,ctx);else if(n.els)yield* exec(n.els,env,ctx);break;
+      case 'while':while(ev(n.c,env,n.ln)){yield* exec(n.body,env,ctx);yield n.ln}break;
+      case 'for':{const st=ev(n.st,env,n.ln);env[n.v]=ev(n.a,env,n.ln);ctx.changed=n.v;
+        while(n.dec?env[n.v]>=ev(n.b,env,n.ln):env[n.v]<=ev(n.b,env,n.ln)){yield* exec(n.body,env,ctx);yield n.ln;env[n.v]+=n.dec?-st:st;ctx.changed=n.v}break}
+    }
+  }
+}
+const SPEEDS=[700,280,90,12,0],LIMIT=200000;
+function controller(o){
+  let R=null,timer=null,running=false;
+  function ensure(){
+    if(R)return true;
+    try{const p=o.prep();const ctx={lines:[],cur:'',steps:0,changed:null};ctx.out=(t,nl)=>{ctx.cur+=t;if(nl){ctx.lines.push(ctx.cur);ctx.cur=''}};R={ctx,env:p.env,gen:exec(p.ast,p.env,ctx),line:null,done:false,error:null};o.start&&o.start();return true}
+    catch(e){o.fail(e);return false}
+  }
+  function one(){try{R.ctx.changed=null;const r=R.gen.next();R.ctx.steps++;if(r.done){R.done=true;R.line=null}else R.line=r.value}catch(e){R.done=true;R.error=e}}
+  function stop(){running=false;clearTimeout(timer);o.runBtn.textContent='▶ 実行'}
+  function check(){if(R.done||R.ctx.steps>LIMIT){stop();o.render(R);o.finish(R,R.error?'error':R.done?'ok':'loop');return true}return false}
+  function tick(){
+    if(!running)return;
+    const d=SPEEDS[+o.speed.value];
+    if(d===0){const t0=performance.now();while(!R.done&&R.ctx.steps<=LIMIT&&performance.now()-t0<30)one()}else one();
+    if(check())return;o.render(R);timer=setTimeout(tick,d);
+  }
+  o.runBtn.onclick=()=>{if(running){stop();return}if(R&&(R.done||R.ctx.steps>LIMIT))reset();if(!ensure())return;running=true;o.runBtn.textContent='⏸ 一時停止';tick()};
+  o.stepBtn.onclick=()=>{if(running)stop();if(R&&R.done)reset();if(!ensure())return;one();if(!check())o.render(R)};
+  function reset(){stop();R=null;o.reset()}
+  o.resetBtn.onclick=reset;
+  return{reset};
+}
+function renderVars(el,env,changed,order){
+  const keys=Object.keys(env).sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
+  el.innerHTML=keys.length?keys.map(k=>{const v=env[k];
+    const val=v instanceof Arr?`<span class="ai">${[...v.d.entries()].sort((a,b)=>a[0]-b[0]).map(([i,x])=>`<span><sub>${esc(i)}</sub>${esc(fmt(x))}</span>`).join('')}</span>`:esc(fmt(v));
+    return`<div class="var${k===changed?' chg':''}"><b>${esc(k)}</b>${val}</div>`}).join(''):'<span style="color:var(--mut);font-size:14px">変数はまだありません</span>';
+}
+const outLines=R=>{const L=R.ctx.lines.slice();if(R.ctx.cur!==''||!R.done)L.push(R.ctx.cur);return L};
+const cursorOf=R=>R.done?null:[R.ctx.lines.length,Array.from(R.ctx.cur).length];
+const errText=e=>e instanceof PErr?(e.ln?`${e.ln}行目：`:'')+e.message:'エラー：'+e.message;
+
+/* ======== 1 つくって引く ======== */
+const B={tate:3,rows:[2,1,2,1],prize:3,hover:null,hl:null,path:null,anim:0};
+const bsvg=document.getElementById('bsvg'),BW=56,BH=46,BT=52,BL=46,BB=66;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const bx=c=>BL+(c-1)*BW+BW/2,by=r=>BT+r*BH+BH/2;
+function trace(rows,s){let x=s;const pts=[[bx(x),BT-8]];rows.forEach((k,r)=>{if(k===x||k===x-1){pts.push([bx(x),by(r)]);x=k===x?x+1:x-1;pts.push([bx(x),by(r)])}});pts.push([bx(x),BT+rows.length*BH+8]);return{pts,goal:x}}
+function drawB(){
+  const W=BL+B.tate*BW+12,H=BT+B.rows.length*BH+BB;
+  bsvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  if(B.hl!==null)s+=`<rect class="rowhl" x="${BL}" y="${BT+B.hl*BH}" width="${B.tate*BW}" height="${BH}"/>`;
+  s+=cellsSVG(amidaLines(B.tate,B.rows),BW,BH,BL,BT,7).svg;
+  B.rows.forEach((k,r)=>s+=`<text class="yl" x="${BL-8}" y="${by(r)}">y=${r+1}</text>`);
+  if(B.hover){const{r,g}=B.hover;if(B.rows[r]!==g)s+=`<path d="M${bx(g)} ${by(r)}H${bx(g+1)}" stroke="var(--red)" stroke-width="7" stroke-dasharray="6 6" opacity=".7"/>`}
+  for(let c=1;c<=B.tate;c++){
+    s+=`<g class="st" data-c="${c}" role="button" tabindex="0" aria-label="${c}番から引く"><circle cx="${bx(c)}" cy="${BT/2-2}" r="18"/><text x="${bx(c)}" y="${BT/2-2}">${c}</text></g>`;
+    const gy=BT+B.rows.length*BH;
+    s+=`<text class="lb" x="${bx(c)}" y="${gy+30}">${'ABCDEFG'[c-1]}</text>`;
+    if(c===B.prize)s+=`<text class="prize" x="${bx(c)}" y="${gy+56}">★当たり</text>`;
+  }
+  s+=`<polyline id="bp" fill="none" stroke="var(--red)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" points=""/><circle id="bdot" r="11" fill="var(--red)" stroke="var(--bg)" stroke-width="3" cx="-50" cy="-50"/>`;
+  bsvg.innerHTML=s;
+  if(B.path){const p=document.getElementById('bp');p.setAttribute('points',B.path.map(q=>q.join(',')).join(' '))}
+}
+function pull(c){
+  cancelAnimationFrame(B.anim);B.path=null;drawB();
+  const{pts,goal}=trace(B.rows,c),p=document.getElementById('bp'),dot=document.getElementById('bdot');
+  p.setAttribute('points',pts.map(q=>q.join(',')).join(' '));
+  const len=p.getTotalLength(),dur=reduce?0:len*3.2,t0=performance.now();
+  p.style.strokeDasharray=len;
+  const st=document.getElementById('bstatus');st.textContent=`${c}番からスタート…`;
+  const f=now=>{const k=dur?Math.min(1,(now-t0)/dur):1;p.style.strokeDashoffset=len*(1-k);const q=p.getPointAtLength(len*k);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y);
+    if(k<1)B.anim=requestAnimationFrame(f);else{B.path=pts;st.textContent=`${c}番 → ${'ABCDEFG'[goal-1]}${goal===B.prize?'　★当たり！':'　はずれ…'}`}};
+  B.anim=requestAnimationFrame(f);
+}
+function svgPt(e){const pt=bsvg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(bsvg.getScreenCTM().inverse())}
+function cellAt(e){const q=svgPt(e),r=Math.floor((q.y-BT)/BH);if(r<0||r>=B.rows.length||q.x<BL-10||q.x>BL+B.tate*BW+10)return null;const g=Math.min(B.tate-1,Math.max(1,Math.floor((q.x-BL-BW/2)/BW)+1));return{r,g}}
+bsvg.addEventListener('pointermove',e=>{const h=cellAt(e);if(JSON.stringify(h)!==JSON.stringify(B.hover)){B.hover=h;drawB()}});
+bsvg.addEventListener('pointerleave',()=>{B.hover=null;drawB()});
+bsvg.addEventListener('click',e=>{const st=e.target.closest('.st');if(st){pull(+st.dataset.c);return}const h=cellAt(e);if(h){B.rows[h.r]=h.g;B.path=null;updB()}});
+bsvg.addEventListener('keydown',e=>{const st=e.target.closest('.st');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pull(+st.dataset.c)}});
+const rnd=n=>1+Math.floor(Math.random()*n);
+function updB(){
+  cancelAnimationFrame(B.anim);B.path=null;if(B.prize>B.tate)B.prize=B.tate;
+  document.getElementById('tn').textContent=B.tate;document.getElementById('yn').textContent=B.rows.length;
+  document.getElementById('bcode').innerHTML=`<span class="v">tate</span> = ${B.tate}\n<span class="v">yoko</span> = ${B.rows.length}\n<span class="v">Yokosen</span> = [${B.rows.join(', ')}]`;
+  const L=amidaLines(B.tate,B.rows);
+  document.getElementById('btab').innerHTML=B.rows.map((k,r)=>`<tr data-r="${r}"><td>${r+1}</td><td><b>${k}</b></td><td class="ch">${L[r]}</td></tr>`).join('');
+  drawB();
+  if(curTarget===2)pctl.reset();
+}
+document.getElementById('btab').addEventListener('pointerover',e=>{const tr=e.target.closest('tr');B.hl=tr?+tr.dataset.r:null;document.querySelectorAll('#btab tr').forEach(t=>t.classList.toggle('on',t===tr));drawB()});
+document.getElementById('btab').addEventListener('pointerleave',()=>{B.hl=null;document.querySelectorAll('#btab tr').forEach(t=>t.classList.remove('on'));drawB()});
+document.getElementById('tm').onclick=()=>{if(B.tate>2){B.tate--;B.rows=B.rows.map(k=>Math.min(k,B.tate-1));updB()}};
+document.getElementById('tp').onclick=()=>{if(B.tate<7){B.tate++;updB()}};
+document.getElementById('ym').onclick=()=>{if(B.rows.length>1){B.rows.pop();updB()}};
+document.getElementById('yp').onclick=()=>{if(B.rows.length<12){B.rows.push(rnd(B.tate-1));updB()}};
+document.getElementById('brand').onclick=()=>{B.rows=B.rows.map(()=>rnd(B.tate-1));updB()};
+document.getElementById('bfig').onclick=()=>{B.tate=3;B.rows=[2,1,2,1];updB()};
+document.getElementById('bprize').onclick=()=>{let p;do p=rnd(B.tate);while(p===B.prize&&B.tate>1);B.prize=p;B.path=null;drawB()};
+
+/* ======== 2 ア〜ウ ======== */
+const FIG=[2,1,2,1];
+{const q=document.getElementById('qsvg'),W=40,H=40,res=cellsSVG(amidaLines(3,FIG),W,H,4,4,6);q.setAttribute('viewBox',`0 0 ${3*W+8} ${4*H+8}`);q.innerHTML=res.svg}
+['qa','qi','qu'].forEach(id=>document.getElementById(id).innerHTML='<option value="">？</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>`<option>${n}</option>`).join(''));
+document.getElementById('qcheck').onclick=()=>{
+  const ans={qa:3,qi:2,qu:1},mk={qa:'ma',qi:'mi',qu:'mu'};let all=true,any=false;
+  for(const id in ans){const v=document.getElementById(id).value,m=document.getElementById(mk[id]);if(v==='')m.textContent='';else{any=true;const ok=+v===ans[id];m.textContent=ok?'○':'×';m.style.color=ok?'var(--ok)':'var(--red)'}if(+v!==ans[id]||v==='')all=false}
+  const msg=document.getElementById('qmsg');
+  if(all){msg.className='msg ok';msg.textContent='全問正解！ 縦線は3本。3番目の横線は2本目と3本目、4番目の横線は1本目と2本目を結んでいるので Yokosen[3] = 2、Yokosen[4] = 1。'}
+  else{msg.className='msg ng';msg.textContent=any?'×のところをもう一度。上の「1」で図1にもどして、データの表と見比べてみよう。':'まずは数字を選んでみよう。'}
+};
+document.getElementById('qhint').onclick=()=>{const m=document.getElementById('qmsg');m.className='msg info';m.textContent='横線が「左から何本目の縦線」から右へのびているかを数えよう。それが Yokosen[y] の値。tate は縦線の本数。'};
+
+/* ======== 3 エ・オ ======== */
+const EOPT=['Yokosen[x] ≠ y','Yokosen[x] == y','Yokosen[x] < y','Yokosen[y] ≠ x','Yokosen[y] == x','Yokosen[y] < x','Yokosen[x] ≠ x','Yokosen[x] == x','Yokosen[x] < x'];
+const OOPT=['x = 0','x = x + 1','x = x + 2','tate = tate - 1','x = y','x = x - 1','x = x - 2','tate = tate - 2'];
+const NUM='⓪①②③④⑤⑥⑦⑧';
+const TPL=['y を 1 から yoko まで 1 ずつ増やしながら、','  x = 1','  x ≦ tate の間、','    もし {E} ならば','      「┣」を改行なしで表示する','      「┫」を改行なしで表示する','      {O}','    を実行し、そうでなければ','      「┃」を改行なしで表示する','      x = x + 1','    を実行する','  を繰り返す','  改行を表示する','を繰り返す'];
+const pcode=document.getElementById('pcode');
+const sel=(id,opts)=>`<select id="${id}" aria-label="${id==='pe'?'エ':'オ'}"><option value="">${id==='pe'?'エ':'オ'} を選ぶ</option>${opts.map((t,i)=>`<option value="${i}">${NUM[i]} ${t}</option>`).join('')}</select>`;
+pcode.innerHTML=TPL.map((l,i)=>`<div class="ln" data-l="${i+1}"><i>(${String(i+1).padStart(2,'0')})</i>${esc(l).replace('{E}',sel('pe',EOPT)).replace('{O}',sel('po',OOPT))}</div>`).join('');
+let curTarget=1;
+const target=()=>curTarget===1?{tate:3,rows:FIG}:{tate:B.tate,rows:B.rows.slice()};
+const pmsg=document.getElementById('pmsg'),pout=document.getElementById('pout');
+function setPLine(l){pcode.querySelectorAll('.ln').forEach(d=>d.classList.toggle('cur',+d.dataset.l===l))}
+function showTarget(){const t=target();drawOut(document.getElementById('ptarget'),amidaLines(t.tate,t.rows))}
+const pctl=controller({
+  runBtn:document.getElementById('prun'),stepBtn:document.getElementById('pstep'),resetBtn:document.getElementById('preset'),speed:document.getElementById('pspeed'),
+  prep(){
+    const e=document.getElementById('pe').value,o=document.getElementById('po').value;
+    if(e===''||o==='')throw new PErr(null,'先に エ と オ を選んでね。');
+    const src=TPL.join('\n').replace('{E}',EOPT[e].replace('≠','!=')).replace('{O}',OOPT[o]);
+    const t=target(),Y=new Arr();t.rows.forEach((k,i)=>Y.d.set(i+1,k));
+    return{ast:parseProgram(src),env:{tate:t.tate,yoko:t.rows.length,Yokosen:Y}};
+  },
+  start(){pmsg.className='msg';pmsg.textContent=''},
+  fail(e){pmsg.className='msg ng';pmsg.textContent=errText(e)},
+  render(R){setPLine(R.line);renderVars(document.getElementById('pvars'),R.env,R.ctx.changed,['y','x','tate','yoko','Yokosen']);drawOut(pout,outLines(R),cursorOf(R))},
+  finish(R,st){
+    setPLine(null);const t=target(),exp=amidaLines(t.tate,t.rows),got=outLines(R);
+    if(st==='loop'){pmsg.className='msg ng';pmsg.textContent='いつまでも終わらない！ 無限ループになっています。x が tate より大きくならないのはなぜ？';return}
+    if(st==='error'){pmsg.className='msg ng';pmsg.textContent=errText(R.error)+'（エ の条件で、配列の番号に何を使っているか確かめよう）';return}
+    const bad=new Set();for(let i=0;i<Math.max(exp.length,got.length);i++)if(exp[i]!==got[i])bad.add(i);
+    drawOut(pout,got,null,{bad});
+    if(!bad.size){pmsg.className='msg ok';pmsg.innerHTML=(curTarget===1?'正解！ 図1と同じあみだくじが表示されました。':'正解！ 自分でつくったあみだくじも表示できました。')+'<br><span style="font-weight:500">エ は ④ Yokosen[y] == x（y 番目の横線が x 本目から出ているか）。オ は ② x = x + 2（┣ と ┫ で縦線2本ぶんを表示したので2つ進む）。'+(curTarget===1?'「1でつくったもの」に切りかえて、ほかのあみだでも確かめよう。':'')+'</span>'}
+    else{pmsg.className='msg ng';pmsg.textContent=`赤い行が表示したいものとちがいます（${[...bad].map(i=>i+1).join('、')}行目）。1行すすめるで、x の値と表示を見比べてみよう。`}
+  },
+  reset(){setPLine(null);pmsg.className='msg';pmsg.textContent='';renderVars(document.getElementById('pvars'),{},null,[]);drawOut(pout,[''],null);showTarget()}
+});
+['pe','po'].forEach(id=>document.getElementById(id).addEventListener('change',()=>pctl.reset()));
+const seg=n=>{curTarget=n;document.getElementById('pt1').setAttribute('aria-pressed',n===1);document.getElementById('pt2').setAttribute('aria-pressed',n===2);pctl.reset()};
+document.getElementById('pt1').onclick=()=>seg(1);document.getElementById('pt2').onclick=()=>seg(2);
+
+/* ======== 4 自由にプログラミング ======== */
+const FIG2=`y を 1 から yoko まで 1 ずつ増やしながら、
+  x = 1
+  x ≦ tate の間、
+    もし Yokosen[y] == x ならば
+      「┣」を改行なしで表示する
+      「┫」を改行なしで表示する
+      x = x + 2
+    を実行し、そうでなければ
+      「┃」を改行なしで表示する
+      x = x + 1
+    を実行する
+  を繰り返す
+  改行を表示する
+を繰り返す`;
+const SAMPLES=[
+ ['図2の手続き（完成版）',`# 図1のあみだくじを表示する\ntate = 3\nyoko = 4\nYokosen = [2, 1, 2, 1]\n\n${FIG2}`],
+ ['からっぽ（チャレンジ1）',`# 図2を見ないで書いてみよう\ntate = 3\nyoko = 4\nYokosen = [2, 1, 2, 1]\n\n`],
+ ['ゴールを調べる（チャレンジ2の例）',`tate = 3\nyoko = 4\nYokosen = [2, 1, 2, 1]\ns = 1\n\nx = s\ny を 1 から yoko まで 1 ずつ増やしながら、\n  もし Yokosen[y] == x ならば\n    x = x + 1\n  を実行し、そうでなくもし Yokosen[y] == x - 1 ならば\n    x = x - 1\n  を実行する\nを繰り返す\ns と 「番からスタートすると」 と x と 「番に着く」 を表示する`],
+ ['全部のスタートを調べる',`tate = 4\nyoko = 6\nYokosen = [1, 3, 2, 1, 3, 2]\n\n${FIG2}\n\ns を 1 から tate まで 1 ずつ増やしながら、\n  x = s\n  y を 1 から yoko まで 1 ずつ増やしながら、\n    もし Yokosen[y] == x ならば\n      x = x + 1\n    を実行し、そうでなくもし Yokosen[y] == x - 1 ならば\n      x = x - 1\n    を実行する\n  を繰り返す\n  s と 「 → 」 と x を表示する\nを繰り返す`],
+ ['ランダムなあみだ（チャレンジ3の例）',`tate = 5\nyoko = 8\ny を 1 から yoko まで 1 ずつ増やしながら、\n  Yokosen[y] = 乱数(1, tate - 1)\nを繰り返す\n\n${FIG2}`],
+ ['線で絵をかく',`「┏━━━━━┓」を表示する\nk を 1 から 3 まで 1 ずつ増やしながら、\n  「┃」を改行なしで表示する\n  i を 1 から 5 まで 1 ずつ増やしながら、\n    もし i == k + 1 ならば\n      「★」を改行なしで表示する\n    を実行し、そうでなければ\n      「 」を改行なしで表示する\n    を実行する\n  を繰り返す\n  「┃」を表示する\nを繰り返す\n「┗━━━━━┛」を表示する`]
+];
+const ta=document.getElementById('src'),gut=document.getElementById('gut'),hlb=document.getElementById('hlb'),fmsg=document.getElementById('fmsg');
+document.getElementById('samp').innerHTML=SAMPLES.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('');
+let saved=null;try{saved=localStorage.getItem('amida-src')}catch(e){}
+ta.value=saved||SAMPLES[0][1];
+const LH=24,PAD=12;
+function syncGut(){const n=ta.value.split('\n').length;gut.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');gut.scrollTop=ta.scrollTop;placeHL()}
+let hlLine=null;
+function placeHL(){if(!hlLine){hlb.style.display='none';return}hlb.style.display='block';hlb.style.top=(PAD+(hlLine-1)*LH-ta.scrollTop)+'px'}
+function setHL(l,isErr){hlLine=l;hlb.classList.toggle('err',!!isErr);placeHL();
+  if(l&&!isErr){const y=PAD+(l-1)*LH;if(y<ta.scrollTop+LH||y>ta.scrollTop+ta.clientHeight-2*LH)ta.scrollTop=y-ta.clientHeight/2}}
+ta.addEventListener('scroll',()=>{gut.scrollTop=ta.scrollTop;placeHL()});
+ta.addEventListener('input',()=>{syncGut();fctl.reset();try{localStorage.setItem('amida-src',ta.value)}catch(e){}});
+ta.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.isComposing){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}});
+const fout=document.getElementById('fout');
+const fctl=controller({
+  runBtn:document.getElementById('frun'),stepBtn:document.getElementById('fstep'),resetBtn:document.getElementById('freset'),speed:document.getElementById('fspeed'),
+  prep(){return{ast:parseProgram(ta.value),env:{}}},
+  start(){fmsg.className='msg';fmsg.textContent='';setHL(null)},
+  fail(e){fmsg.className='msg ng';fmsg.textContent=errText(e);setHL(e.ln||null,true)},
+  render(R){setHL(R.line);renderVars(document.getElementById('fvars'),R.env,R.ctx.changed,['tate','yoko','Yokosen','y','x','s']);drawOut(fout,outLines(R),cursorOf(R))},
+  finish(R,st){
+    if(st==='loop'){fmsg.className='msg ng';fmsg.textContent=`${LIMIT.toLocaleString()} 回動いても終わりません。無限ループかも？ くり返しの条件が成り立たなくなるか確かめよう。`;setHL(R.line,true)}
+    else if(st==='error'){fmsg.className='msg ng';fmsg.textContent=errText(R.error);setHL(R.error.ln||null,true)}
+    else{fmsg.className='msg ok';fmsg.textContent=`最後まで実行しました（${R.ctx.steps.toLocaleString()} ステップ）。`;setHL(null)}
+  },
+  reset(){setHL(null);fmsg.className='msg';fmsg.textContent=''}
+});
+document.getElementById('fload').onclick=()=>{ta.value=SAMPLES[+document.getElementById('samp').value][1];ta.scrollTop=0;ta.dispatchEvent(new Event('input'))};
+document.getElementById('fimport').onclick=()=>{
+  const set={tate:`tate = ${B.tate}`,yoko:`yoko = ${B.rows.length}`,Yokosen:`Yokosen = [${B.rows.join(', ')}]`};
+  let L=ta.value.split('\n');const done=new Set();
+  L=L.map(l=>{const m=/^\s*(tate|yoko|Yokosen)\s*(=|←)\s*[^\[]*(\[.*\])?\s*$/.exec(l);if(m&&!done.has(m[1])&&!/\[/.test(l.split(/=|←/)[0])){done.add(m[1]);return set[m[1]]}return l});
+  const miss=Object.keys(set).filter(k=>!done.has(k)).map(k=>set[k]);
+  ta.value=(miss.length?miss.join('\n')+'\n':'')+L.join('\n');ta.dispatchEvent(new Event('input'));
+  fmsg.className='msg info';fmsg.textContent='1でつくったあみだのデータ（tate・yoko・Yokosen）を入れました。';
+};
+
+updB();pctl.reset();syncGut();drawOut(fout,[''],null);
+}
+</script>
+</body>
+</html>
