@@ -114,10 +114,18 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 #prob-c .stat b{display:block;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 #prob-c .stat span{font-size:13px;color:var(--mute)}
 
+/* ページの URL（QR） */
+.share{border-top:1px solid var(--rule);margin-top:24px;padding:clamp(28px,4vw,40px) 0 clamp(40px,6vw,64px);display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.share h2{font-size:19px;margin:0 0 4px}
+.share p{margin:0;color:var(--mute);font-size:15px}
+.share a{color:var(--blue);font-weight:700;overflow-wrap:anywhere}
+.qr-svg{display:block;width:160px;height:160px;flex:none;background:#fff;border-radius:6px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
 @media print{
   .nav,.prob button,.c-btns{display:none!important}
   .prob{break-before:page;border-top:0}
   .figgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .share{break-inside:avoid}
 }
 </style>
 </head>
@@ -323,6 +331,15 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 </ol>
 <p class="sum"><b>結論</b>　PN は △ADP の中線（N は AD の中点）で、E はその PN を P から 2 : 1 に内分するので、E は △ADP の重心です。</p>
 <p><b>補足</b>　上段（①→②）は N が AD の中点であることを決め、下段（③・④）は長さを比べる、という役割分担になっています。</p>
+</div>
+</section>
+<section class="share" id="share" aria-labelledby="share-title">
+<svg role="img" aria-label="このページの URL の QR コード" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="qr-svg"><path fill="#fff" d="M0 0h37v37h-37z"/><path stroke="#000" d="M4 4.5h7m4 0h4m1 0h5m1 0h7m-29 1h1m5 0h1m1 0h1m2 0h2m1 0h2m2 0h2m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m1 0h2m1 0h1m1 0h3m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h3m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m1 0h4m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m3 0h1m1 0h2m1 0h3m1 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h1m2 0h3m1 0h5m-21 1h1m1 0h1m1 0h1m1 0h1m3 0h3m1 0h4m6 0h1m2 0h1m-27 1h1m1 0h2m7 0h1m1 0h1m5 0h1m1 0h2m1 0h1m2 0h1m-28 1h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m2 0h2m2 0h1m1 0h3m1 0h3m-29 1h3m1 0h2m1 0h1m3 0h1m3 0h1m1 0h3m2 0h2m3 0h1m-26 1h2m2 0h3m2 0h2m2 0h6m1 0h1m2 0h1m1 0h2m-29 1h1m2 0h3m1 0h1m2 0h4m2 0h1m3 0h1m1 0h1m2 0h1m2 0h1m-28 1h1m4 0h2m1 0h1m1 0h2m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h2m-29 1h2m3 0h1m2 0h2m1 0h11m1 0h1m1 0h1m1 0h1m-28 1h1m1 0h1m1 0h3m1 0h4m2 0h1m2 0h1m4 0h2m1 0h1m1 0h2m-28 1h2m2 0h1m2 0h1m2 0h1m2 0h1m1 0h1m3 0h1m1 0h1m2 0h2m1 0h1m-29 1h1m3 0h5m1 0h2m1 0h1m3 0h2m3 0h3m2 0h2m-28 1h1m1 0h1m1 0h1m1 0h1m3 0h1m3 0h1m1 0h3m2 0h1m2 0h1m1 0h1m-28 1h1m1 0h2m2 0h1m1 0h1m1 0h1m5 0h2m1 0h6m-17 1h1m1 0h1m1 0h2m2 0h1m2 0h2m3 0h1m1 0h3m-29 1h7m2 0h4m1 0h1m2 0h1m1 0h2m1 0h1m1 0h2m1 0h2m-29 1h1m5 0h1m2 0h1m3 0h6m1 0h1m3 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h4m2 0h5m3 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h1m1 0h1m3 0h2m2 0h1m1 0h3m-29 1h1m1 0h3m1 0h1m1 0h3m1 0h2m3 0h1m1 0h2m2 0h3m2 0h1m-29 1h1m5 0h1m3 0h4m2 0h2m1 0h2m1 0h1m4 0h1m-28 1h7m1 0h1m1 0h1m3 0h4m1 0h2m2 0h1m3 0h2"/></svg>
+
+<div>
+<h2 id="share-title">このページの URL</h2>
+<p>スマホのカメラで QR を読むと、このページを開けます。</p>
+<p><a href="https://mura303.github.io/konomath/">https://mura303.github.io/konomath/</a></p>
 </div>
 </section>
 </main>
